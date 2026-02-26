@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
     char* msg = "It's first time";
     int str_len;
 
-    str_len = send(sock, msg, sizeof(msg), 0);
+    str_len = send(sock, msg, strlen(msg), 0);
     if(str_len == -1) printf("send error\n");
 
     close(sock);
