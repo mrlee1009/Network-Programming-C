@@ -10,7 +10,15 @@
 #define CLNT_MAX 10
 #define MSG_LEN_MAX 1024
 
+int clnt_count = 0;
 int clnt_socks[CLNT_MAX];
+
+void send_all(char* msg, int my_sock) {
+    for(int i=0; i<clnt_count; i++) {
+        if(clnt_socks[i] == my_sock) continue;
+        send(clnt_socks[i], msg, strlen(msg), 0);
+    }
+}
 
 void* clnt_connect(void* arg) {
     int clnt_sock = (int)arg;
@@ -22,7 +30,9 @@ void* clnt_connect(void* arg) {
             printf("clnt[%d] close\n", clnt_sock);
             break;
         }
-        printf("%s\n", msg);
+        send_all(msg, clnt_sock);
+        printf("%s", msg);
+        memset(msg, 0, sizeof(msg));
     }
 
     close(clnt_sock);
@@ -32,6 +42,7 @@ void* clnt_connect(void* arg) {
 int main(int argc, char** argv) {
     int serv_sock;
     struct sockaddr_in addr;
+    pthread_t t_thread;
     serv_sock = socket(PF_INET, SOCK_STREAM, 0);
 
     memset(&addr, 0, sizeof(addr));
@@ -52,16 +63,8 @@ int main(int argc, char** argv) {
         clnt_addr_size = sizeof(clnt_addr);
         clnt_sock = accept(serv_sock, &clnt_addr, &clnt_addr_size);
 
-        while(1) {
-            recv_len = recv(clnt_sock, buff, MSG_LEN_MAX, 0);
-			if(!recv_len) {
-				printf("Connect finish\n");
-				break;
-			}
-			write(1, "recv : ", 7);
-			write(1, buff, recv_len);
-            memset(buff, 0, recv_len);
-        }
+        clnt_socks[clnt_count++] = clnt_sock;
+        pthread_create(&t_thread, NULL, clnt_connect, clnt_sock);
     }
 
     return 0;
